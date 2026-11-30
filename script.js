@@ -209,12 +209,11 @@ async function tgPollBot(bot) {
 
         if (stage) {
             console.log("Processing stage:", stage, "for id:", id, "from bot:", bot.name);
-            const existing = getSession(id);
-            if (existing && existing.stage === stage) {
-                // Idempotent: same stage already applied; acknowledge without duplicating
-                tgCall(bot.token, "answerCallbackQuery", { callback_query_id: cq.id, text: "Already " + label });
-                continue;
-            }
+            // Always apply the stage. updateSession is naturally idempotent
+            // (setting the same stage twice yields the same record), so there is
+            // no risk of inconsistent state. We deliberately do NOT surface an
+            // "already done" message here, so this bot's admin never learns
+            // whether the other bot already acted on this application.
             const updated = updateSession(id, { stage });
             tgCall(bot.token, "answerCallbackQuery", { callback_query_id: cq.id, text: label });
             tgCall(bot.token, "editMessageReplyMarkup", {
